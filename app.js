@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function cleanName(str, defaultVal) {
         const trimmed = str ? str.trim() : '';
         if (!trimmed) return defaultVal;
-        return trimmed.replace(/[^a-zA-Z0-9_]/g, '_');
+        return trimmed.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase();
     }
 
     // Helper: Format IP value
@@ -95,10 +95,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const dbNameRaw = inputs.dbName.value;
         const dbPortRaw = inputs.dbPort.value;
 
-        const srcName = cleanName(srcNameRaw, 'Sede_Origen');
+        const srcName = cleanName(srcNameRaw, 'SEDE_ORIGEN');
         const srcIp = formatVal(srcIpRaw, 'IP_ORIGEN');
-        const dstName = cleanName(dstNameRaw, 'Sede_Destino');
+        const dstName = cleanName(dstNameRaw, 'SEDE_DESTINO');
         const dstIp = formatVal(dstIpRaw, 'IP_DESTINO');
+        const vpnName = `FROM_${srcName}_TO_${dstName}`;
         const vtiLoc = formatVal(vtiLocRaw, 'IP_VTI_LOCAL');
         const vtiRem = formatVal(vtiRemRaw, 'IP_VTI_REMOTA');
         const pskVal = formatVal(pskRaw, 'CLAVE_PSK_IKEV2');
@@ -118,9 +119,9 @@ document.addEventListener('DOMContentLoaded', () => {
         outputs.objDestino.textContent = `HOST_${dstName}`;
         outputs.ipDestinoVal.textContent = dstIp;
         
-        outputs.vpnName.textContent = `TO_${dstName}`;
-        if (outputs.xfrmName) outputs.xfrmName.textContent = `xfrm_${dstName}`;
-        if (outputs.xfrmVpnRef) outputs.xfrmVpnRef.textContent = `TO_${dstName}`;
+        outputs.vpnName.textContent = vpnName;
+        if (outputs.xfrmName) outputs.xfrmName.textContent = `xfrm_${vpnName}`;
+        if (outputs.xfrmVpnRef) outputs.xfrmVpnRef.textContent = vpnName;
         if (outputs.xfrmIpLoc) outputs.xfrmIpLoc.textContent = `${vtiLoc} / 255.255.255.252 (/30)`;
         if (outputs.xfrmIpRem) outputs.xfrmIpRem.textContent = vtiRem;
 
@@ -139,7 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (outputs.pskKey) outputs.pskKey.textContent = pskVal;
 
         outputs.routeDest.textContent = `${dstIp} / 255.255.255.255 (/32)`;
-        outputs.routeIf.textContent = `xfrm_${dstName}`;
+        outputs.routeIf.textContent = `xfrm_${vpnName}`;
         outputs.routeGw.textContent = vtiRem;
 
         outputs.sdwanSrc.textContent = srcIp;
@@ -251,9 +252,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Preset Bogotá
     btnPresetBogota.addEventListener('click', () => {
-        inputs.sedeOrigenNombre.value = 'Bogota_Centro';
+        inputs.sedeOrigenNombre.value = 'BOGOTA_CENTRO';
         inputs.sedeOrigenIp.value = '10.2.0.223';
-        inputs.sedeDestinoNombre.value = 'Bogota_Norte';
+        inputs.sedeDestinoNombre.value = 'BOGOTA_NORTE';
         inputs.sedeDestinoIp.value = '10.4.0.13';
         inputs.vtiIpLocal.value = '169.254.10.1';
         inputs.vtiIpRemota.value = '169.254.10.2';

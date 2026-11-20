@@ -56,7 +56,7 @@
                         </div>
                         <div class="input-field">
                             <label for="sedeOrigenNombre">Nombre Sede Origen</label>
-                            <input type="text" id="sedeOrigenNombre" placeholder="Ej: Bogota_Centro" value="Bogota_Centro" required>
+                            <input type="text" id="sedeOrigenNombre" placeholder="Ej: BOGOTA_CENTRO" value="BOGOTA_CENTRO" required>
                         </div>
                         <div class="input-field">
                             <label for="sedeOrigenIp">IP o Subred Origen</label>
@@ -72,7 +72,7 @@
                         </div>
                         <div class="input-field">
                             <label for="sedeDestinoNombre">Nombre Sede Destino</label>
-                            <input type="text" id="sedeDestinoNombre" placeholder="Ej: Bogota_Norte" value="Bogota_Norte" required>
+                            <input type="text" id="sedeDestinoNombre" placeholder="Ej: BOGOTA_NORTE" value="BOGOTA_NORTE" required>
                         </div>
                         <div class="input-field">
                             <label for="sedeDestinoIp">IP o Subred Destino</label>
@@ -224,7 +224,7 @@
                                 <div class="params-table">
                                     <div class="param-row">
                                         <span>Objeto Origen (Name):</span>
-                                        <code id="outObjOrigen">HOST_Bogota_Centro</code>
+                                        <code id="outObjOrigen">HOST_BOGOTA_CENTRO</code>
                                         <button class="copy-btn" data-copy-target="outObjOrigen">Copiar</button>
                                     </div>
                                     <div class="param-row">
@@ -234,7 +234,7 @@
                                     </div>
                                     <div class="param-row">
                                         <span>Objeto Destino (Name):</span>
-                                        <code id="outObjDestino">HOST_Bogota_Norte</code>
+                                        <code id="outObjDestino">HOST_BOGOTA_NORTE</code>
                                         <button class="copy-btn" data-copy-target="outObjDestino">Copiar</button>
                                     </div>
                                     <div class="param-row">
@@ -254,7 +254,7 @@
                                 <div class="params-table">
                                     <div class="param-row">
                                         <span>Nombre Interfaz Túnel:</span>
-                                        <code id="outXfrmName">xfrm_TO_Bogota_Norte</code>
+                                        <code id="outXfrmName">xfrm_FROM_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
                                         <button class="copy-btn" data-copy-target="outXfrmName">Copiar</button>
                                     </div>
                                     <div class="param-row">
@@ -263,7 +263,7 @@
                                     </div>
                                     <div class="param-row">
                                         <span>Conexión IPsec Asociada:</span>
-                                        <code id="outXfrmVpnRef">TO_Bogota_Norte</code>
+                                        <code id="outXfrmVpnRef">FROM_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
                                         <button class="copy-btn" data-copy-target="outXfrmVpnRef">Copiar</button>
                                     </div>
                                     <div class="param-row">
@@ -292,7 +292,7 @@
                                         <h4>🔐 1. IPsec Policy (Política de Cifrado)</h4>
                                         <div class="param-row">
                                             <span>Nombre VPN:</span>
-                                            <code id="outVpnName">TO_Bogota_Norte</code>
+                                            <code id="outVpnName">FROM_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
                                             <button class="copy-btn" data-copy-target="outVpnName">Copiar</button>
                                         </div>
                                         <div class="param-row">
@@ -328,7 +328,7 @@
                                         </div>
                                         <div class="param-row">
                                             <span>Red Origen (Host):</span>
-                                            <code id="outObjOrigenCard">HOST_Bogota_Centro (10.2.0.223)</code>
+                                            <code id="outObjOrigenCard">HOST_BOGOTA_CENTRO (10.2.0.223)</code>
                                         </div>
                                     </div>
 
@@ -355,7 +355,7 @@
                                         </div>
                                         <div class="param-row">
                                             <span>Red Destino (Host):</span>
-                                            <code id="outObjDestinoCard">HOST_Bogota_Norte (10.4.0.13)</code>
+                                            <code id="outObjDestinoCard">HOST_BOGOTA_NORTE (10.4.0.13)</code>
                                         </div>
                                     </div>
                                 </div>
@@ -377,7 +377,7 @@
                                         </div>
                                         <div class="param-row">
                                             <span>Interface:</span>
-                                            <code id="outRouteIf">xfrm (Asignada a TO_Bogota_Norte)</code>
+                                            <code id="outRouteIf">xfrm_FROM_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
                                         </div>
                                         <div class="param-row highlight-row">
                                             <span>Gateway IP (/30):</span>
@@ -413,21 +413,21 @@
                                 <div class="params-table">
                                     <div class="param-row">
                                         <span>Regla 1 (Salida):</span>
-                                        <code id="outRuleName">RULE_Bogota_Centro_TO_Bogota_Norte</code>
+                                        <code id="outRuleName">RULE_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
                                         <button class="copy-btn" data-copy-target="outRuleName">Copiar</button>
                                     </div>
                                     <div class="param-row">
                                         <span>Salida - Origen / Destino:</span>
-                                        <code id="outRuleSrc">LAN (HOST_Bogota_Centro) -> VPN (HOST_Bogota_Norte)</code>
+                                        <code id="outRuleSrc">LAN (HOST_BOGOTA_CENTRO) -> VPN (HOST_BOGOTA_NORTE)</code>
                                     </div>
                                     <div class="param-row">
                                         <span>Regla 2 (Respuesta/Entrada):</span>
-                                        <code id="outRuleNameIn">RULE_Bogota_Norte_TO_Bogota_Centro</code>
+                                        <code id="outRuleNameIn">RULE_BOGOTA_NORTE_TO_BOGOTA_CENTRO</code>
                                         <button class="copy-btn" data-copy-target="outRuleNameIn">Copiar</button>
                                     </div>
                                     <div class="param-row">
                                         <span>Entrada - Origen / Destino:</span>
-                                        <code id="outRuleDstIn">VPN (HOST_Bogota_Norte) -> LAN (HOST_Bogota_Centro)</code>
+                                        <code id="outRuleDstIn">VPN (HOST_BOGOTA_NORTE) -> LAN (HOST_BOGOTA_CENTRO)</code>
                                     </div>
                                 </div>
                             </div>
@@ -458,7 +458,7 @@
                 <div id="tabReg" class="tab-content">
                     <div class="reg-container">
                         <div class="reg-actions-bar">
-                            <span class="reg-filename" id="regFilename">REG_Bogota_Norte.reg</span>
+                            <span class="reg-filename" id="regFilename">REG_BOGOTA_NORTE.reg</span>
                             <div class="button-group">
                                 <button id="btnCopyReg" class="btn btn-secondary">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
