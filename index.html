@@ -24,15 +24,17 @@
                 </div>
                 <div>
                     <h1>Sophos VPN & Registry Automation Suite</h1>
-                    <p class="subtitle">Generador de Enrutamiento VTI /30, Reglas Firewall y Registro Iris Documental</p>
+                    <p class="subtitle">Generador SFOS 22: VTI /30, NAT-T UDP 4500, Multi-WAN, SLA, Firewall y Registro Iris</p>
                 </div>
             </div>
             <div class="header-actions">
-                <button id="btnPresetBogota" class="btn btn-secondary">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                    Cargar Ejemplo Bogotá
+                <button id="btnPresetSnr" class="btn btn-primary" type="button">
+                    ⚡ Preset Hub SNR (CRA26/NEBULA)
                 </button>
-                <button id="btnReset" class="btn btn-outline">Limpiar</button>
+                <button id="btnPresetBogota" class="btn btn-secondary" type="button">
+                    Ejemplo Bogotá
+                </button>
+                <button id="btnReset" class="btn btn-outline" type="button">Limpiar</button>
             </div>
         </header>
 
@@ -48,19 +50,38 @@
                 </div>
 
                 <form id="vpnForm" class="form-grid">
+                    <!-- Escenario WAN / Best-Practice Selector -->
+                    <div class="form-group-box full-width">
+                        <div class="box-title">
+                            <span class="badge badge-origin">Topología WAN</span>
+                            Escenario de Enlace (Auto-ajusta Mejores Prácticas)
+                        </div>
+                        <div class="input-field">
+                            <label for="wanScenario">Escenario del Proveedor / WAN</label>
+                            <select id="wanScenario">
+                                <option value="direct" selected>WAN Directa (IP Pública en interfaz sin NAT)</option>
+                                <option value="natt">Detrás de NAT / ISP bloquea ESP 50 (Forzar UDP 4500 NAT-T)</option>
+                                <option value="multiwan">Multi-WAN / Balanceo de carga (Starlink / MPLS)</option>
+                            </select>
+                        </div>
+                        <div id="scenarioHint" class="validation-banner ok show">
+                            Modo directo: un extremo en Initiate y el otro en Respond only (perfil IKEv2).
+                        </div>
+                    </div>
+
                     <!-- Sede Origen -->
                     <div class="form-group-box">
                         <div class="box-title">
                             <span class="badge badge-origin">Origen</span>
-                            Sede Local (Cliente)
+                            Sede Local (Cliente / Sucursal)
                         </div>
                         <div class="input-field">
                             <label for="sedeOrigenNombre">Nombre Sede Origen</label>
-                            <input type="text" id="sedeOrigenNombre" placeholder="Ej: BOGOTA_CENTRO" value="BOGOTA_CENTRO" required>
+                            <input type="text" id="sedeOrigenNombre" placeholder="Ej: SNR_GIRARDOT" value="BOGOTA_CENTRO" required>
                         </div>
                         <div class="input-field">
-                            <label for="sedeOrigenIp">IP o Subred Origen</label>
-                            <input type="text" id="sedeOrigenIp" placeholder="Ej: 10.2.0.223" value="10.2.0.223" required>
+                            <label for="sedeOrigenIp">IP o Subred Origen (LAN)</label>
+                            <input type="text" id="sedeOrigenIp" placeholder="Ej: 10.10.107.0/24" value="10.2.0.223" required>
                         </div>
                     </div>
 
@@ -68,14 +89,14 @@
                     <div class="form-group-box">
                         <div class="box-title">
                             <span class="badge badge-dest">Destino</span>
-                            Sede Remota (Servidor BD)
+                            Sede Remota / Hub (CRA26 / NEBULA)
                         </div>
                         <div class="input-field">
-                            <label for="sedeDestinoNombre">Nombre Sede Destino</label>
-                            <input type="text" id="sedeDestinoNombre" placeholder="Ej: BOGOTA_NORTE" value="BOGOTA_NORTE" required>
+                            <label for="sedeDestinoNombre">Nombre Sede / Hub Destino</label>
+                            <input type="text" id="sedeDestinoNombre" placeholder="Ej: NEBULA o CRA26" value="BOGOTA_NORTE" required>
                         </div>
                         <div class="input-field">
-                            <label for="sedeDestinoIp">IP o Subred Destino</label>
+                            <label for="sedeDestinoIp">IP o Subred Destino (Servidor / BD)</label>
                             <input type="text" id="sedeDestinoIp" placeholder="Ej: 10.4.0.13" value="10.4.0.13" required>
                         </div>
                     </div>
@@ -85,20 +106,21 @@
                         <div class="box-title flex-between">
                             <div>
                                 <span class="badge badge-vti">VTI /30</span>
-                                Enlace de Túnel IPsec (/30)
+                                Enlace de Túnel XFRM (/30 — Hub impar / Sede par)
                             </div>
-                            <button type="button" id="btnGenVti" class="btn-text">⚡ Auto-generar IPs /30</button>
+                            <button type="button" id="btnGenVti" class="btn-text">⚡ Auto-generar /30 válido</button>
                         </div>
                         <div class="two-col">
                             <div class="input-field">
-                                <label for="vtiIpLocal">IP Local /30 (Tu Sophos)</label>
-                                <input type="text" id="vtiIpLocal" placeholder="Ej: 169.254.10.1" value="169.254.10.1" required>
+                                <label for="vtiIpLocal">IP Local /30 (Sede = Par)</label>
+                                <input type="text" id="vtiIpLocal" placeholder="Ej: 10.255.253.182" value="10.255.200.34" required>
                             </div>
                             <div class="input-field">
-                                <label for="vtiIpRemota">IP Remota /30 (Gateway Remoto)</label>
-                                <input type="text" id="vtiIpRemota" placeholder="Ej: 169.254.10.2" value="169.254.10.2" required>
+                                <label for="vtiIpRemota">IP Remota /30 (Hub = Impar)</label>
+                                <input type="text" id="vtiIpRemota" placeholder="Ej: 10.255.253.181" value="10.255.200.33" required>
                             </div>
                         </div>
+                        <div id="vtiValidationBanner" class="validation-banner"></div>
                         <div class="input-field" style="margin-top: 0.6rem;">
                             <div class="flex-between">
                                 <label for="pskKey">Clave Pre-Compartida IKEv2 (PSK)</label>
@@ -106,34 +128,46 @@
                             </div>
                             <input type="text" id="pskKey" placeholder="Ej: k9$M#9xL2!pQ8@vW5%zN7&tR3*bY4^uX" value="K9$mX8#pQ2!vW7%zN4&tR9*bY3^uL5@s" required>
                         </div>
+                    </div>
+
                     <!-- Parámetros Avanzados Sophos IPsec Gateway -->
                     <div class="form-group-box full-width">
                         <div class="box-title">
                             <span class="badge badge-vti">Sophos WAN & Gateway</span>
-                            Configuración de Puertos y Algoritmo IPsec
+                            Configuración de Puertos, IDs y Algoritmo IPsec
                         </div>
                         <div class="two-col">
                             <div class="input-field">
-                                <label for="gatewayType">Gateway Type (Modo)</label>
+                                <label for="gatewayType">Gateway Type (Sede Local)</label>
                                 <select id="gatewayType">
-                                    <option value="Initiator" selected>Initiator (Iniciador del túnel)</option>
-                                    <option value="Respond only">Respond only (Solo responder)</option>
+                                    <option value="Initiate the connection" selected>Initiate the connection (Sede inicia)</option>
+                                    <option value="Respond only">Respond only (Hub inicia)</option>
                                 </select>
                             </div>
                             <div class="input-field">
-                                <label for="listeningIf">Listening Interface (Interfaz WAN Local)</label>
-                                <input type="text" id="listeningIf" value="Port2 - WAN" placeholder="Ej: Port2 - WAN" required>
+                                <label for="listeningIf">Listening Interface (WAN Local)</label>
+                                <input type="text" id="listeningIf" value="Port2 - 10.10.0.12" placeholder="Ej: Port2 - 10.10.0.12" required>
                             </div>
                         </div>
                         <div class="two-col">
                             <div class="input-field">
-                                <label for="wanRemoteIp">Gateway Address / IP Pública Remota</label>
-                                <input type="text" id="wanRemoteIp" value="200.123.45.67" placeholder="Ej: 200.123.45.67 o FQDN" required>
+                                <label for="wanLocalPublicIp">IP Pública Local / Local ID</label>
+                                <input type="text" id="wanLocalPublicIp" value="190.61.57.12" placeholder="Ej: 190.61.57.12" required>
+                            </div>
+                            <div class="input-field">
+                                <label for="wanLocalGw">Gateway WAN Local (para ruta /32)</label>
+                                <input type="text" id="wanLocalGw" value="10.10.0.1" placeholder="Ej: 201.219.121.201" required>
+                            </div>
+                        </div>
+                        <div class="two-col">
+                            <div class="input-field">
+                                <label for="wanRemoteIp">Gateway Address / IP Pública Hub</label>
+                                <input type="text" id="wanRemoteIp" value="149.78.164.5" placeholder="Ej: 149.78.164.5 o 149.78.164.133" required>
                             </div>
                             <div class="input-field">
                                 <label for="ikeProfile">Policy / Perfil IPsec</label>
                                 <select id="ikeProfile">
-                                    <option value="IKEv2" selected>IKEv2 (Recomendado / Alta Seguridad)</option>
+                                    <option value="IKEv2" selected>IKEv2 (Estándar obligatorio en ambos lados)</option>
                                     <option value="DefaultHEADLESS">DefaultHEADLESS (IKEv2 Standard)</option>
                                     <option value="IKEv1">IKEv1 (Legado)</option>
                                 </select>
@@ -183,34 +217,40 @@
             <section class="card output-section">
                 <!-- Tabs Header -->
                 <div class="tabs-header">
-                    <button class="tab-btn active" data-tab="tabSophos">
+                    <button class="tab-btn active" data-tab="tabSophos" type="button">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
                         Guía Sophos SFOS
                     </button>
-                    <button class="tab-btn" data-tab="tabReg">
+                    <button class="tab-btn" data-tab="tabTroubleshoot" type="button">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+                        Troubleshooting &amp; SLA
+                    </button>
+                    <button class="tab-btn" data-tab="tabReg" type="button">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                         Registro Windows (.reg)
                     </button>
-                    <button class="tab-btn" data-tab="tabSimulator">
+                    <button class="tab-btn" data-tab="tabSimulator" type="button">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
                         Simulador Tracert
                     </button>
-                        <!-- Tab Content: Sophos Guide -->
+                </div>
+
+                <!-- Tab Content: Sophos Guide -->
                 <div id="tabSophos" class="tab-content active">
                     <div class="sop-container">
-                        <!-- Step 1: Zones -->
+                        <!-- Step 1: Zones & Device Access -->
                         <div class="sop-step">
                             <div class="step-num">1</div>
                             <div class="step-body">
-                                <h3>Verificación / Asignación de Zonas <span class="path-tag">System > Network > Zones</span></h3>
+                                <h3>Zonas y Device Access (Ping en VPN) <span class="path-tag">System > Administration > Device access</span></h3>
                                 <div class="params-table">
                                     <div class="param-row">
-                                        <span>Zona Origen (Cliente):</span>
-                                        <code>LAN (O la zona asignada a tu subred de origen)</code>
+                                        <span>Zona Origen / Destino:</span>
+                                        <code>LAN → VPN (interfaz xfrm)</code>
                                     </div>
-                                    <div class="param-row">
-                                        <span>Zona Destino (Túnel VPN):</span>
-                                        <code>VPN (Asignada automáticamente a la interfaz xfrm)</code>
+                                    <div class="param-row highlight-row">
+                                        <span>Device Access (AMBOS firewalls):</span>
+                                        <code>Habilitar Ping/Ping6 en zona VPN e IPsec en WAN</code>
                                     </div>
                                 </div>
                             </div>
@@ -225,152 +265,184 @@
                                     <div class="param-row">
                                         <span>Objeto Origen (Name):</span>
                                         <code id="outObjOrigen">HOST_BOGOTA_CENTRO</code>
-                                        <button class="copy-btn" data-copy-target="outObjOrigen">Copiar</button>
+                                        <button class="copy-btn" data-copy-target="outObjOrigen" type="button">Copiar</button>
                                     </div>
                                     <div class="param-row">
                                         <span>IP Origen:</span>
                                         <code id="outIpOrigenVal">10.2.0.223</code>
-                                        <button class="copy-btn" data-copy-target="outIpOrigenVal">Copiar</button>
+                                        <button class="copy-btn" data-copy-target="outIpOrigenVal" type="button">Copiar</button>
                                     </div>
                                     <div class="param-row">
                                         <span>Objeto Destino (Name):</span>
                                         <code id="outObjDestino">HOST_BOGOTA_NORTE</code>
-                                        <button class="copy-btn" data-copy-target="outObjDestino">Copiar</button>
+                                        <button class="copy-btn" data-copy-target="outObjDestino" type="button">Copiar</button>
                                     </div>
                                     <div class="param-row">
                                         <span>IP Destino:</span>
                                         <code id="outIpDestinoVal">10.4.0.13</code>
-                                        <button class="copy-btn" data-copy-target="outIpDestinoVal">Copiar</button>
+                                        <button class="copy-btn" data-copy-target="outIpDestinoVal" type="button">Copiar</button>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Step 3: xfrm Tunnel Interface Assignment -->
+                        <!-- Step 3: IPsec VPN Route-Based (Local + Mirror Hub) -->
                         <div class="sop-step">
                             <div class="step-num">3</div>
                             <div class="step-body">
-                                <h3>Crear y Asignar Interfaz de Túnel Virtual (xfrm) <span class="path-tag">Network > Interfaces > Add tunnel interface</span></h3>
-                                <div class="params-table">
-                                    <div class="param-row">
-                                        <span>Nombre Interfaz Túnel:</span>
-                                        <code id="outXfrmName">xfrm_FROM_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
-                                        <button class="copy-btn" data-copy-target="outXfrmName">Copiar</button>
-                                    </div>
-                                    <div class="param-row">
-                                        <span>Zone (Zona de Red):</span>
-                                        <code>VPN</code>
-                                    </div>
-                                    <div class="param-row">
-                                        <span>Conexión IPsec Asociada:</span>
-                                        <code id="outXfrmVpnRef">FROM_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
-                                        <button class="copy-btn" data-copy-target="outXfrmVpnRef">Copiar</button>
-                                    </div>
-                                    <div class="param-row">
-                                        <span>IP Local del Túnel (/30):</span>
-                                        <code id="outXfrmIpLoc">169.254.10.1 / 255.255.255.252</code>
-                                        <button class="copy-btn" data-copy-target="outXfrmIpLoc">Copiar</button>
-                                    </div>
-                                    <div class="param-row">
-                                        <span>IP Remota del Gateway (/30):</span>
-                                        <code id="outXfrmIpRem">169.254.10.2</code>
-                                        <button class="copy-btn" data-copy-target="outXfrmIpRem">Copiar</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                                <h3>Configurar VPN Route-Based (Sede + Espejo Hub) <span class="path-tag">Site-to-site VPN > IPsec</span></h3>
 
-                        <!-- Step 4: IPsec VPN & VTI /30 -->
-                        <div class="sop-step">
-                            <div class="step-num">4</div>
-                            <div class="step-body">
-                                <h3>Configurar VPN Route-Based <span class="path-tag">Site-to-site VPN > IPsec</span></h3>
-                                
                                 <div class="route-options">
-                                    <!-- Policy & Encryption Card -->
+                                    <!-- Sede Local Card -->
                                     <div class="sub-card">
-                                        <h4>🔐 1. IPsec Policy (Política de Cifrado)</h4>
+                                        <h4>🏠 1. Sede Local (Tu Sophos)</h4>
                                         <div class="param-row">
                                             <span>Nombre VPN:</span>
                                             <code id="outVpnName">FROM_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
-                                            <button class="copy-btn" data-copy-target="outVpnName">Copiar</button>
+                                            <button class="copy-btn" data-copy-target="outVpnName" type="button">Copiar</button>
                                         </div>
                                         <div class="param-row">
-                                            <span>Connection Type:</span>
-                                            <code>Route-based (Tunnel interface)</code>
+                                            <span>Connection Type / IP version:</span>
+                                            <code>Route-based (Tunnel) / IPv4</code>
+                                        </div>
+                                        <div class="param-row highlight-row">
+                                            <span>Gateway Type (Sede):</span>
+                                            <code id="outGatewayType">Initiate the connection</code>
                                         </div>
                                         <div class="param-row">
                                             <span>Policy / Perfil IPsec:</span>
                                             <code id="outIkeProfile">IKEv2</code>
                                         </div>
+                                        <div class="param-row">
+                                            <span>Listening Interface:</span>
+                                            <code id="outListeningIf">Port2 - 10.10.0.12</code>
+                                        </div>
+                                        <div class="param-row">
+                                            <span>Remote Gateway:</span>
+                                            <code id="outWanRemoteIp">149.78.164.5</code>
+                                            <button class="copy-btn" data-copy-target="outWanRemoteIp" type="button">Copiar</button>
+                                        </div>
+                                        <div class="param-row">
+                                            <span>Local ID (<span id="outLocalIdType">IP address</span>):</span>
+                                            <code id="outLocalIdVal">190.61.57.12</code>
+                                        </div>
+                                        <div class="param-row">
+                                            <span>Remote ID (<span id="outRemoteIdType">IP address</span>):</span>
+                                            <code id="outRemoteIdVal">149.78.164.5</code>
+                                        </div>
                                         <div class="param-row highlight-row">
                                             <span>Pre-Shared Key (PSK):</span>
-                                            <code id="outPskKey">K9$mX8#pQ2!vW7%zN4&tR9*bY3^uL5@s</code>
-                                            <button class="copy-btn" data-copy-target="outPskKey">Copiar</button>
+                                            <code id="outPskKey">K9$mX8#pQ2!vW7%zN4&amp;tR9*bY3^uL5@s</code>
+                                            <button class="copy-btn" data-copy-target="outPskKey" type="button">Copiar</button>
                                         </div>
                                     </div>
 
-                                    <!-- Source / Local Settings Card -->
+                                    <!-- Hub / Remoto Mirror Card -->
                                     <div class="sub-card">
-                                        <h4>🏠 2. Source / Local Settings (Origen - Tu Sophos)</h4>
-                                        <div class="param-row">
-                                            <span>Listening Interface (WAN):</span>
-                                            <code id="outListeningIf">Port2 - WAN</code>
-                                        </div>
-                                        <div class="param-row">
-                                            <span>Local ID Type:</span>
-                                            <code id="outLocalIdType">IP Address</code>
-                                        </div>
-                                        <div class="param-row">
-                                            <span>Local Tunnel IP (/30):</span>
-                                            <code id="outVtiLocal">169.254.10.1 / 255.255.255.252</code>
-                                            <button class="copy-btn" data-copy-target="outVtiLocal">Copiar</button>
-                                        </div>
-                                        <div class="param-row">
-                                            <span>Red Origen (Host):</span>
-                                            <code id="outObjOrigenCard">HOST_BOGOTA_CENTRO (10.2.0.223)</code>
-                                        </div>
-                                    </div>
-
-                                    <!-- Remote / Destination Settings Card -->
-                                    <div class="sub-card" style="grid-column: span 2;">
-                                        <h4>🌐 3. Remote / Destination Settings (Destino - Sophos Remoto)</h4>
-                                        <div class="param-row">
-                                            <span>Gateway Address (IP Remota):</span>
-                                            <code id="outWanRemoteIp">200.123.45.67</code>
-                                            <button class="copy-btn" data-copy-target="outWanRemoteIp">Copiar</button>
-                                        </div>
-                                        <div class="param-row">
-                                            <span>Gateway Type (Modo):</span>
-                                            <code id="outGatewayType">Initiator</code>
-                                        </div>
-                                        <div class="param-row">
-                                            <span>Remote ID Type:</span>
-                                            <code id="outRemoteIdType">IP Address</code>
+                                        <h4>🌐 2. Espejo Obligatorio en Hub / Remoto</h4>
+                                        <div class="param-row highlight-row">
+                                            <span>Gateway Type (Hub):</span>
+                                            <code id="outHubGatewayType">Respond only</code>
                                         </div>
                                         <div class="param-row highlight-row">
-                                            <span>Remote Tunnel IP (/30 - Gateway Ruta):</span>
-                                            <code id="outVtiRemota">169.254.10.2</code>
-                                            <button class="copy-btn" data-copy-target="outVtiRemota">Copiar</button>
+                                            <span>Policy / Perfil IPsec:</span>
+                                            <code id="outHubProfile">IKEv2 (restaurar si cambia a Head office)</code>
                                         </div>
                                         <div class="param-row">
-                                            <span>Red Destino (Host):</span>
-                                            <code id="outObjDestinoCard">HOST_BOGOTA_NORTE (10.4.0.13)</code>
+                                            <span>Remote Gateway (en Hub):</span>
+                                            <code id="outHubRemoteGw">190.61.57.12</code>
+                                            <button class="copy-btn" data-copy-target="outHubRemoteGw" type="button">Copiar</button>
                                         </div>
+                                        <div class="param-row">
+                                            <span>Local ID (en Hub):</span>
+                                            <code id="outHubLocalId">149.78.164.5</code>
+                                        </div>
+                                        <div class="param-row">
+                                            <span>Remote ID (en Hub):</span>
+                                            <code id="outHubRemoteId">190.61.57.12</code>
+                                        </div>
+                                        <div class="param-row">
+                                            <span>Red Origen / Destino:</span>
+                                            <code id="outObjOrigenCard">HOST_BOGOTA_CENTRO → HOST_BOGOTA_NORTE</code>
+                                        </div>
+                                        <div id="nattCallout" class="alert-callout info hidden-block">
+                                            <strong>Modo NAT-T (UDP 4500) activo:</strong> Al iniciar desde la IP privada en <code>Port2</code> con <code>Remote Gateway = *</code> en el Hub, IKEv2 detecta el NAT automáticamente y encapsula todo por <strong>UDP 4500</strong>, evitando bloqueos de ESP (Protocolo 50) o cambios de IP pública del ISP.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="alert-callout danger">
+                                    <strong>Regla anti-caída SFOS:</strong> Nunca configures ambos extremos en <code>Initiate the connection</code> (genera SAs duplicadas/cruzadas). Al pasar un extremo a <code>Respond only</code>, SFOS cambia el perfil a <code>Head office (IKEv2)</code>: <strong>vuelve a seleccionar <code>IKEv2</code> antes de guardar</strong>.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: xfrm Tunnel Interface Assignment -->
+                        <div class="sop-step">
+                            <div class="step-num">4</div>
+                            <div class="step-body">
+                                <h3>Configurar Interfaz XFRM (/30) <span class="path-tag">Network > Interfaces > XFRM</span></h3>
+                                <div class="params-table">
+                                    <div class="param-row">
+                                        <span>Nombre Interfaz Túnel:</span>
+                                        <code id="outXfrmName">xfrm_FROM_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
+                                        <button class="copy-btn" data-copy-target="outXfrmName" type="button">Copiar</button>
+                                    </div>
+                                    <div class="param-row">
+                                        <span>Zone / Conexión IPsec:</span>
+                                        <code id="outXfrmVpnRef">VPN / FROM_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
+                                    </div>
+                                    <div class="param-row highlight-row">
+                                        <span>IP Local del Túnel (/30 — Sede):</span>
+                                        <code id="outXfrmIpLoc">10.255.200.34 / 255.255.255.252 (/30)</code>
+                                        <button class="copy-btn" data-copy-target="outXfrmIpLoc" type="button">Copiar</button>
+                                    </div>
+                                    <div class="param-row">
+                                        <span>IP en Hub Remoto (/30 — Par opuesto):</span>
+                                        <code id="outXfrmIpRem">10.255.200.33 / 255.255.255.252 (/30)</code>
+                                        <button class="copy-btn" data-copy-target="outXfrmIpRem" type="button">Copiar</button>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Step 5: Routing -->
+                        <!-- Step 5: Routing > Gateways & Health Check (NEW!) -->
                         <div class="sop-step">
                             <div class="step-num">5</div>
                             <div class="step-body">
-                                <h3>Enrutamiento Oficial (Static Route o SD-WAN Route) <span class="path-tag">Routing</span></h3>
-                                
+                                <h3>Crear / Verificar Gateway y Health Check <span class="path-tag">Configure > Routing > Gateways</span></h3>
+                                <div class="params-table">
+                                    <div class="param-row">
+                                        <span>Nombre Gateway:</span>
+                                        <code id="outGwObjName">GW_BOGOTA_NORTE</code>
+                                        <button class="copy-btn" data-copy-target="outGwObjName" type="button">Copiar</button>
+                                    </div>
+                                    <div class="param-row highlight-row">
+                                        <span>Interface (OBLIGATORIO — nunca dejar en None):</span>
+                                        <code id="outGwInterface">xfrm_FROM_BOGOTA_CENTRO_TO_BOGOTA_NORTE - 10.255.200.34</code>
+                                    </div>
+                                    <div class="param-row highlight-row">
+                                        <span>Gateway IP (/30 Remota):</span>
+                                        <code id="outVtiRemota">10.255.200.33</code>
+                                        <button class="copy-btn" data-copy-target="outVtiRemota" type="button">Copiar</button>
+                                    </div>
+                                    <div class="param-row">
+                                        <span>Health Check:</span>
+                                        <code id="outGwHealthCheck">ON → PING 10.255.200.33 (Interval: 60s, Timeout: 10s, Retries: 3)</code>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 6: Routing (Static /32 anti-leak + SD-WAN) -->
+                        <div class="sop-step">
+                            <div class="step-num">6</div>
+                            <div class="step-body">
+                                <h3>Enrutamiento (Ruta /32 al Hub + SD-WAN / Static) <span class="path-tag">Configure > Routing</span></h3>
+
                                 <div class="route-options">
                                     <div class="sub-card">
-                                        <h4>Opción A: Static Route (Ruta Estática)</h4>
+                                        <h4>Opción A: Static Route (Hacia Red Remota)</h4>
                                         <div class="param-row">
                                             <span>Destination IP:</span>
                                             <code id="outRouteDest">10.4.0.13 / 255.255.255.255</code>
@@ -381,40 +453,46 @@
                                         </div>
                                         <div class="param-row highlight-row">
                                             <span>Gateway IP (/30):</span>
-                                            <code id="outRouteGw">169.254.10.2</code>
-                                            <button class="copy-btn" data-copy-target="outRouteGw">Copiar</button>
+                                            <code id="outRouteGw">10.255.200.33</code>
+                                            <button class="copy-btn" data-copy-target="outRouteGw" type="button">Copiar</button>
                                         </div>
                                     </div>
 
                                     <div class="sub-card">
-                                        <h4>Opción B: SD-WAN Route</h4>
+                                        <h4>Opción B: SD-WAN Route &amp; Anti-SolarWinds</h4>
                                         <div class="param-row">
-                                            <span>Source Network:</span>
-                                            <code id="outSdwanSrc">10.2.0.223</code>
-                                        </div>
-                                        <div class="param-row">
-                                            <span>Destination Network:</span>
-                                            <code id="outSdwanDst">10.4.0.13</code>
+                                            <span>Source / Destination:</span>
+                                            <code id="outSdwanSrcDst">10.2.0.223 → 10.4.0.13</code>
                                         </div>
                                         <div class="param-row">
                                             <span>Primary Gateway:</span>
-                                            <code id="outSdwanGw">Gateway xfrm (169.254.10.2)</code>
+                                            <code id="outSdwanGw">GW_BOGOTA_NORTE (10.255.200.33)</code>
+                                        </div>
+                                        <div class="param-row highlight-row">
+                                            <span>Ruta INTERNET (Balanceo):</span>
+                                            <code>Incoming Interface: LAN/LAG (NO Any)</code>
                                         </div>
                                     </div>
+                                </div>
+
+                                <div id="multiwanCallout" class="alert-callout hidden-block">
+                                    <strong>Obligatorio en Multi-WAN / Balanceo (Starlink / MPLS):</strong> Agrega esta ruta estática <code>/32</code> en <em>Routing &gt; Static routes</em> para impedir que el tráfico ESP se fugue por MPLS/Starlink:<br>
+                                    <code id="outStaticHubRoute">149.78.164.5 / 255.255.255.255 (/32) → GW 10.10.0.1 (Port2 - 10.10.0.12)</code>
+                                    <button class="copy-btn" data-copy-target="outStaticHubRoute" type="button" style="margin-left: 0.5rem;">Copiar</button>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Step 6: Firewall Rules -->
+                        <!-- Step 7: Firewall Rules -->
                         <div class="sop-step">
-                            <div class="step-num">6</div>
+                            <div class="step-num">7</div>
                             <div class="step-body">
                                 <h3>Reglas de Firewall (Salida y Entrada) <span class="path-tag">Rules and Policies > Firewall rules</span></h3>
                                 <div class="params-table">
                                     <div class="param-row">
                                         <span>Regla 1 (Salida):</span>
                                         <code id="outRuleName">RULE_BOGOTA_CENTRO_TO_BOGOTA_NORTE</code>
-                                        <button class="copy-btn" data-copy-target="outRuleName">Copiar</button>
+                                        <button class="copy-btn" data-copy-target="outRuleName" type="button">Copiar</button>
                                     </div>
                                     <div class="param-row">
                                         <span>Salida - Origen / Destino:</span>
@@ -423,7 +501,7 @@
                                     <div class="param-row">
                                         <span>Regla 2 (Respuesta/Entrada):</span>
                                         <code id="outRuleNameIn">RULE_BOGOTA_NORTE_TO_BOGOTA_CENTRO</code>
-                                        <button class="copy-btn" data-copy-target="outRuleNameIn">Copiar</button>
+                                        <button class="copy-btn" data-copy-target="outRuleNameIn" type="button">Copiar</button>
                                     </div>
                                     <div class="param-row">
                                         <span>Entrada - Origen / Destino:</span>
@@ -433,26 +511,115 @@
                             </div>
                         </div>
 
-                        <!-- Step 7: Diagnostics -->
+                        <!-- Step 8: Diagnostics -->
                         <div class="sop-step">
-                            <div class="step-num">7</div>
+                            <div class="step-num">8</div>
                             <div class="step-body">
-                                <h3>Verificación & Diagnóstico <span class="path-tag">Diagnostics > Packet Capture</span></h3>
+                                <h3>Verificación &amp; Diagnóstico <span class="path-tag">Diagnostics > Ping &amp; Packet Capture</span></h3>
                                 <div class="params-table">
                                     <div class="param-row">
-                                        <span>Filtro Packet Capture:</span>
-                                        <code id="outDiagFilter">host 10.4.0.13</code>
-                                        <button class="copy-btn" data-copy-target="outDiagFilter">Copiar</button>
+                                        <span>Filtro Packet Capture (ESP / UDP 4500 hacia Hub):</span>
+                                        <code id="outDiagHubFilter">host 149.78.164.5</code>
+                                        <button class="copy-btn" data-copy-target="outDiagHubFilter" type="button">Copiar</button>
                                     </div>
                                     <div class="param-row">
-                                        <span>Estado Esperado:</span>
-                                        <code>FORWARDED (Paquetes transmitidos con éxito)</code>
+                                        <span>Filtro Packet Capture (Tráfico Interno):</span>
+                                        <code id="outDiagFilter">host 10.4.0.13</code>
+                                        <button class="copy-btn" data-copy-target="outDiagFilter" type="button">Copiar</button>
+                                    </div>
+                                    <div class="param-row">
+                                        <span>Ping de Validación (/30):</span>
+                                        <code id="outDiagPingVti">10.255.200.33 (esperado: 0% packet loss)</code>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>             </div>
+                </div>
+
+                <!-- Tab Content: Troubleshooting & SLA (NEW!) -->
+                <div id="tabTroubleshoot" class="tab-content">
+                    <div class="sop-container">
+                        <!-- SLA Failback without changing parameters -->
+                        <div class="sop-step">
+                            <div class="step-num">⚡</div>
+                            <div class="step-body">
+                                <h3>Si NO conmuta por SLA (sin cambiar parámetros) <span class="path-tag">Routing > SD-WAN routes / profiles</span></h3>
+                                <div class="trouble-grid">
+                                    <div class="trouble-card">
+                                        <h4>1. Espera normal y validación (1–3 min)</h4>
+                                        <ul>
+                                            <li>El perfil SLA necesita completar sus muestras exitosas (<em>Pass / Sample size</em>) con pérdida &lt; 2% y latencia &lt; 120 ms.</li>
+                                            <li>Verifica con <code>Diagnostics &gt; Ping</code> la IP de sondeo SLA (ej. <code>192.168.230.17</code> o <code>192.168.231.10</code>) y revisa <em>SD-WAN performance</em>.</li>
+                                        </ul>
+                                    </div>
+                                    <div class="trouble-card">
+                                        <h4>2. Forzar failback SIN tocar parámetros</h4>
+                                        <ol>
+                                            <li>En <strong>Routing &gt; SD-WAN routes</strong>, <strong>apaga y vuelve a encender</strong> el interruptor ON/OFF de la ruta afectada (fuerza reevaluación inmediata a la primaria).</li>
+                                            <li>Si la gateway está verde pero SLA marca 100% pérdida: en <strong>Current activities &gt; IPsec connections</strong>, haz <strong>Disconnect</strong> a la SA para renegociar limpio.</li>
+                                        </ol>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Packet Capture Filters -->
+                        <div class="sop-step">
+                            <div class="step-num">🔍</div>
+                            <div class="step-body">
+                                <h3>Filtros Packet Capture Listos para Copiar <span class="path-tag">Diagnostics > Packet capture</span></h3>
+                                <div class="params-table">
+                                    <div class="param-row">
+                                        <span>Verificar ESP / UDP 4500 hacia el Hub:</span>
+                                        <code id="outTroubleshootHubBpf">host 149.78.164.5</code>
+                                        <button class="copy-btn" data-copy-target="outTroubleshootHubBpf" type="button">Copiar</button>
+                                    </div>
+                                    <div class="param-row">
+                                        <span>Verificar Ping interno de Gateway (/30):</span>
+                                        <code id="outTroubleshootVtiBpf">host 10.255.200.33</code>
+                                        <button class="copy-btn" data-copy-target="outTroubleshootVtiBpf" type="button">Copiar</button>
+                                    </div>
+                                    <div class="param-row">
+                                        <span>Verificar alcance Servidor Destino / DHCP:</span>
+                                        <code id="outTroubleshootDstBpf">host 10.4.0.13</code>
+                                        <button class="copy-btn" data-copy-target="outTroubleshootDstBpf" type="button">Copiar</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4 Real Production Scenarios -->
+                        <div class="sop-step">
+                            <div class="step-num">🛠️</div>
+                            <div class="step-body">
+                                <h3>Matriz de Fallas Reales (Girardot, Leticia, Santo Domingo)</h3>
+                                <div class="trouble-grid">
+                                    <div class="trouble-card">
+                                        <h4>1. IP XFRM /30 Duplicada</h4>
+                                        <p><strong>Síntoma:</strong> Túnel IPsec VERDE, ping público OK, pero 100% pérdida al ping `/30` en ambos lados.</p>
+                                        <p><strong>Solución:</strong> Verificar estándar <strong>Hub impar / Sede par</strong> (ej. Hub `.181` ↔ Sede `.182`) y alinear Gateway + Health Check.</p>
+                                    </div>
+                                    <div class="trouble-card">
+                                        <h4>2. Bloqueo ESP 50 / NAT del ISP</h4>
+                                        <p><strong>Síntoma:</strong> UDP 500 pasa, pero llegan <strong>0 ESP</strong> o responde <code>ICMP Type 3 Code 2 (Protocol Unreachable)</code>.</p>
+                                        <p><strong>Solución:</strong> Seleccionar escenario <strong>Detrás de NAT (UDP 4500)</strong>: sede inicia desde IP privada + IDs + `*` en hub.</p>
+                                    </div>
+                                    <div class="trouble-card">
+                                        <h4>3. Fuga ESP / Caída en SolarWinds</h4>
+                                        <p><strong>Síntoma:</strong> ESP entra por WAN pero sale por MPLS/Starlink; SolarWinds reporta caída de ping a IP pública.</p>
+                                        <p><strong>Solución:</strong> Agregar rutas estáticas <code>/32</code> hacia hubs por WAN del túnel y poner <code>Incoming: LAN/LAG</code> en SD-WAN <code>INTERNET</code>.</p>
+                                    </div>
+                                    <div class="trouble-card">
+                                        <h4>4. SAs Cruzadas + Sin DHCP</h4>
+                                        <p><strong>Síntoma:</strong> Mezcla ESP/UDP 4500, Gateways en ROJO con <code>Interface: None</code>, y DHCP Relay sin respuesta.</p>
+                                        <p><strong>Solución:</strong> Asignar interfaz XFRM a la Gateway, dejar sede en <code>Respond only</code> (restaurar <code>IKEv2</code>) y desconectar SAs viejas.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Tab Content: Registry Generator -->
                 <div id="tabReg" class="tab-content">
@@ -460,11 +627,11 @@
                         <div class="reg-actions-bar">
                             <span class="reg-filename" id="regFilename">REG_BOGOTA_NORTE.reg</span>
                             <div class="button-group">
-                                <button id="btnCopyReg" class="btn btn-secondary">
+                                <button id="btnCopyReg" class="btn btn-secondary" type="button">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                     Copiar Registro
                                 </button>
-                                <button id="btnDownloadReg" class="btn btn-primary">
+                                <button id="btnDownloadReg" class="btn btn-primary" type="button">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                                     Descargar .REG
                                 </button>
@@ -486,7 +653,7 @@
                 <div id="tabSimulator" class="tab-content">
                     <div class="simulator-container">
                         <div class="sim-controls">
-                            <button id="btnRunSim" class="btn btn-accent">
+                            <button id="btnRunSim" class="btn btn-accent" type="button">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
                                 Ejecutar Simulación Tracert
                             </button>
@@ -501,7 +668,7 @@
                                 <span class="term-title">Administrador: Símbolo del sistema (cmd.exe)</span>
                             </div>
                             <div class="terminal-body" id="terminalOutput">
-                                <p class="term-line">C:\Users\Administrador> <span class="cmd-text" id="simCmdText">tracert 10.4.0.13</span></p>
+                                <p class="term-line">C:\Users\Administrador&gt; <span class="cmd-text" id="simCmdText">tracert 10.4.0.13</span></p>
                                 <p class="term-line hint-line">Haga clic en "Ejecutar Simulación Tracert" para iniciar el flujo de paquetes.</p>
                             </div>
                         </div>
