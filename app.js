@@ -10,7 +10,9 @@ document.addEventListener('DOMContentLoaded', () => {
         vtiIpRemota: document.getElementById('vtiIpRemota'),
         pskKey: document.getElementById('pskKey'),
         gatewayType: document.getElementById('gatewayType'),
+        hubGatewayTypeMirror: document.getElementById('hubGatewayTypeMirror'),
         listeningIf: document.getElementById('listeningIf'),
+        destListeningIf: document.getElementById('destListeningIf'),
         wanLocalPublicIp: document.getElementById('wanLocalPublicIp'),
         wanLocalGw: document.getElementById('wanLocalGw'),
         wanRemoteIp: document.getElementById('wanRemoteIp'),
@@ -21,62 +23,90 @@ document.addEventListener('DOMContentLoaded', () => {
         dbPort: document.getElementById('dbPort')
     };
 
-    // DOM Outputs
+    // DOM Outputs (Origin + Destination)
     const outputs = {
+        bannerOriginName: document.getElementById('bannerOriginName'),
+        bannerDestName: document.getElementById('bannerDestName'),
+        // Step 2: IP Hosts
         objOrigen: document.getElementById('outObjOrigen'),
         ipOrigenVal: document.getElementById('outIpOrigenVal'),
         objDestino: document.getElementById('outObjDestino'),
         ipDestinoVal: document.getElementById('outIpDestinoVal'),
+        hubObjOrigen: document.getElementById('outHubObjOrigen'),
+        hubIpOrigen: document.getElementById('outHubIpOrigen'),
+        hubObjDestino: document.getElementById('outHubObjDestino'),
+        hubIpDestino: document.getElementById('outHubIpDestino'),
+        // Step 3: IPsec
         vpnName: document.getElementById('outVpnName'),
-        xfrmName: document.getElementById('outXfrmName'),
-        xfrmVpnRef: document.getElementById('outXfrmVpnRef'),
-        xfrmIpLoc: document.getElementById('outXfrmIpLoc'),
-        xfrmIpRem: document.getElementById('outXfrmIpRem'),
         gatewayType: document.getElementById('outGatewayType'),
+        ikeProfile: document.getElementById('outIkeProfile'),
         listeningIf: document.getElementById('outListeningIf'),
         wanRemoteIp: document.getElementById('outWanRemoteIp'),
-        ikeProfile: document.getElementById('outIkeProfile'),
         localIdType: document.getElementById('outLocalIdType'),
         remoteIdType: document.getElementById('outRemoteIdType'),
         localIdVal: document.getElementById('outLocalIdVal'),
         remoteIdVal: document.getElementById('outRemoteIdVal'),
+        pskKey: document.getElementById('outPskKey'),
+        hubVpnName: document.getElementById('outHubVpnName'),
         hubGatewayType: document.getElementById('outHubGatewayType'),
         hubProfile: document.getElementById('outHubProfile'),
+        destListeningIf: document.getElementById('outDestListeningIf'),
         hubRemoteGw: document.getElementById('outHubRemoteGw'),
         hubLocalId: document.getElementById('outHubLocalId'),
         hubRemoteId: document.getElementById('outHubRemoteId'),
-        objOrigenCard: document.getElementById('outObjOrigenCard'),
+        hubPskKey: document.getElementById('outHubPskKey'),
+        // Step 4: XFRM
+        xfrmName: document.getElementById('outXfrmName'),
+        xfrmIpLoc: document.getElementById('outXfrmIpLoc'),
+        hubXfrmName: document.getElementById('outHubXfrmName'),
+        xfrmIpRem: document.getElementById('outXfrmIpRem'),
+        // Step 5: Gateways
         gwObjName: document.getElementById('outGwObjName'),
         gwInterface: document.getElementById('outGwInterface'),
-        gwHealthCheck: document.getElementById('outGwHealthCheck'),
         vtiRemota: document.getElementById('outVtiRemota'),
-        pskKey: document.getElementById('outPskKey'),
+        gwHealthCheck: document.getElementById('outGwHealthCheck'),
+        hubGwObjName: document.getElementById('outHubGwObjName'),
+        hubGwInterface: document.getElementById('outHubGwInterface'),
+        hubVtiPeer: document.getElementById('outHubVtiPeer'),
+        hubGwHealthCheck: document.getElementById('outHubGwHealthCheck'),
+        // Step 6: Routing
         routeDest: document.getElementById('outRouteDest'),
-        routeIf: document.getElementById('outRouteIf'),
-        routeGw: document.getElementById('outRouteGw'),
-        sdwanSrcDst: document.getElementById('outSdwanSrcDst'),
         sdwanGw: document.getElementById('outSdwanGw'),
+        hubRouteDest: document.getElementById('outHubRouteDest'),
+        hubSdwanGw: document.getElementById('outHubSdwanGw'),
+        hubSlaProfile: document.getElementById('outHubSlaProfile'),
         staticHubRoute: document.getElementById('outStaticHubRoute'),
+        // Step 7: Firewall & Diagnostics
         ruleName: document.getElementById('outRuleName'),
         ruleSrc: document.getElementById('outRuleSrc'),
         ruleNameIn: document.getElementById('outRuleNameIn'),
-        ruleDstIn: document.getElementById('outRuleDstIn'),
-        diagHubFilter: document.getElementById('outDiagHubFilter'),
-        diagFilter: document.getElementById('outDiagFilter'),
         diagPingVti: document.getElementById('outDiagPingVti'),
+        diagHubFilter: document.getElementById('outDiagHubFilter'),
+        hubRuleIn: document.getElementById('outHubRuleIn'),
+        hubRuleInFlow: document.getElementById('outHubRuleInFlow'),
+        hubRuleOut: document.getElementById('outHubRuleOut'),
+        hubDiagPingVti: document.getElementById('outHubDiagPingVti'),
+        hubDiagFilter: document.getElementById('outHubDiagFilter'),
+        // Troubleshooting Tab
         troubleshootHubBpf: document.getElementById('outTroubleshootHubBpf'),
+        troubleshootOriginBpf: document.getElementById('outTroubleshootOriginBpf'),
         troubleshootVtiBpf: document.getElementById('outTroubleshootVtiBpf'),
         troubleshootDstBpf: document.getElementById('outTroubleshootDstBpf'),
+        // Registry & Simulator
         regFilename: document.getElementById('regFilename'),
         regCodeDisplay: document.getElementById('regCodeDisplay'),
         simCmdText: document.getElementById('simCmdText')
     };
 
-    // Callouts & Banners
+    // Callouts, Banners & Progress
     const vtiValidationBanner = document.getElementById('vtiValidationBanner');
     const scenarioHint = document.getElementById('scenarioHint');
     const nattCallout = document.getElementById('nattCallout');
     const multiwanCallout = document.getElementById('multiwanCallout');
+    const progressLabel = document.getElementById('progressLabel');
+    const progressFill = document.getElementById('progressFill');
+    const btnResetProgress = document.getElementById('btnResetProgress');
+    const stepCheckboxes = document.querySelectorAll('.step-checkbox');
 
     // Buttons & Elements
     const btnPresetSnr = document.getElementById('btnPresetSnr');
@@ -113,7 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return nums;
     }
 
-    // Validate /30 VTI pair (prevents Girardot duplicate IP & invalid network/broadcast IPs)
+    // Validate /30 VTI pair
     function validateVtiPair(locIp, remIp) {
         if (!vtiValidationBanner) return;
         const loc = parseIpv4(locIp);
@@ -121,13 +151,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!loc || !rem) {
             vtiValidationBanner.className = 'validation-banner warning show';
-            vtiValidationBanner.textContent = 'Ingresa IPs IPv4 válidas para el enlace /30 (ej. Sede 10.255.253.182 ↔ Hub 10.255.253.181).';
+            vtiValidationBanner.textContent = 'Ingresa IPs IPv4 válidas para el enlace /30 (ej. Origen 10.255.253.182 ↔ Destino 10.255.253.181).';
             return;
         }
 
         if (locIp.trim() === remIp.trim()) {
             vtiValidationBanner.className = 'validation-banner error show';
-            vtiValidationBanner.textContent = '❌ CONFLICTO: Ambas interfaces XFRM tienen la misma IP. El túnel levantará en verde pero el ping dará 100% pérdida.';
+            vtiValidationBanner.textContent = '❌ CONFLICTO: Origen y Destino tienen la misma IP XFRM. El túnel levantará en verde pero el ping dará 100% pérdida.';
             return;
         }
 
@@ -148,21 +178,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!sameSubnet) {
             vtiValidationBanner.className = 'validation-banner error show';
-            vtiValidationBanner.textContent = '❌ Las IPs Local y Remota NO pertenecen a la misma subred /30.';
+            vtiValidationBanner.textContent = '❌ Las IPs XFRM de Origen y Destino NO pertenecen a la misma subred /30.';
             return;
         }
 
         if (locMod === 1 && remMod === 2) {
             vtiValidationBanner.className = 'validation-banner warning show';
-            vtiValidationBanner.textContent = '⚠️ Subred /30 válida, pero invertida respecto al estándar SNR (Hub = impar .1/.5/.29/.33/.181, Sede = par .2/.6/.30/.34/.182).';
+            vtiValidationBanner.textContent = '⚠️ Subred /30 válida, pero invertida respecto al estándar SNR (Destino/Hub = impar, Origen/Sede = par).';
             return;
         }
 
         vtiValidationBanner.className = 'validation-banner ok show';
-        vtiValidationBanner.textContent = '✔ Par /30 válido y alineado al estándar SNR (Sede = IP par, Hub = IP impar).';
+        vtiValidationBanner.textContent = '✔ Par /30 válido y alineado al estándar SNR (Origen = IP par, Destino/Hub = IP impar).';
     }
 
-    // Apply scenario presets cleanly when user switches WAN Scenario
+    // Update Step Progress Bar
+    function updateProgress() {
+        const total = stepCheckboxes.length;
+        let done = 0;
+        stepCheckboxes.forEach(cb => {
+            const stepEl = cb.closest('.sop-step');
+            if (cb.checked) {
+                done++;
+                if (stepEl) stepEl.classList.add('step-completed');
+            } else {
+                if (stepEl) stepEl.classList.remove('step-completed');
+            }
+        });
+        if (progressLabel) progressLabel.textContent = `${done} / ${total} pasos completados`;
+        if (progressFill) progressFill.style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
+    }
+
+    stepCheckboxes.forEach(cb => cb.addEventListener('change', updateProgress));
+    if (btnResetProgress) {
+        btnResetProgress.addEventListener('click', () => {
+            stepCheckboxes.forEach(cb => { cb.checked = false; });
+            updateProgress();
+            showToast('Progreso reiniciado');
+        });
+    }
+
+    // Apply scenario presets when user switches WAN Scenario
     function handleScenarioChange() {
         const scenario = inputs.wanScenario ? inputs.wanScenario.value : 'direct';
         if (scenario === 'natt') {
@@ -172,12 +228,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (inputs.ikeProfile) inputs.ikeProfile.value = 'IKEv2';
             if (scenarioHint) {
                 scenarioHint.className = 'validation-banner warning show';
-                scenarioHint.textContent = 'Modo NAT-T (UDP 4500): Sede inicia desde IP privada en WAN con IDs explícitos; Hub en Respond only con Remote Gateway = *.';
+                scenarioHint.textContent = 'Modo NAT-T (UDP 4500): Origen inicia desde IP privada en WAN con IDs explícitos; Destino/Hub en Respond only con Remote Gateway = *.';
             }
         } else if (scenario === 'multiwan') {
             if (scenarioHint) {
                 scenarioHint.className = 'validation-banner warning show';
-                scenarioHint.textContent = 'Modo Multi-WAN (Starlink/MPLS): Se genera ruta estática /32 hacia el Hub por la WAN del túnel + Incoming LAN/LAG para SolarWinds.';
+                scenarioHint.textContent = 'Modo Multi-WAN (Starlink/MPLS): Se genera ruta estática /32 hacia Destino/Hub por la WAN del túnel + Incoming LAN/LAG para SolarWinds.';
             }
         } else {
             if (scenarioHint) {
@@ -195,19 +251,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const srcIp = formatVal(inputs.sedeOrigenIp.value, 'IP_ORIGEN');
         const dstName = cleanName(inputs.sedeDestinoNombre.value, 'SEDE_DESTINO');
         const dstIp = formatVal(inputs.sedeDestinoIp.value, 'IP_DESTINO');
-        const vpnName = `FROM_${srcName}_TO_${dstName}`;
-        const vtiLoc = formatVal(inputs.vtiIpLocal.value, 'IP_VTI_LOCAL');
-        const vtiRem = formatVal(inputs.vtiIpRemota.value, 'IP_VTI_REMOTA');
+        const vtiLoc = formatVal(inputs.vtiIpLocal.value, 'IP_VTI_ORIGEN');
+        const vtiRem = formatVal(inputs.vtiIpRemota.value, 'IP_VTI_DESTINO');
         const pskVal = formatVal(inputs.pskKey.value, 'CLAVE_PSK_IKEV2');
         const dbNameVal = formatVal(inputs.dbName.value, 'BD_PRINCIPAL');
         const dbPortVal = formatVal(inputs.dbPort.value, '5432');
 
         const gwTypeVal = inputs.gatewayType ? inputs.gatewayType.value : 'Initiate the connection';
         const hubGwTypeVal = gwTypeVal === 'Respond only' ? 'Initiate the connection' : 'Respond only';
+        if (inputs.hubGatewayTypeMirror) inputs.hubGatewayTypeMirror.value = hubGwTypeVal;
+
         const listIfVal = formatVal(inputs.listeningIf ? inputs.listeningIf.value : '', 'Port2 - WAN');
-        const wanLocPubVal = formatVal(inputs.wanLocalPublicIp ? inputs.wanLocalPublicIp.value : '', 'IP_PUBLICA_LOCAL');
-        const wanLocGwVal = formatVal(inputs.wanLocalGw ? inputs.wanLocalGw.value : '', 'GW_WAN_LOCAL');
-        const wanRemVal = formatVal(inputs.wanRemoteIp ? inputs.wanRemoteIp.value : '', 'IP_PUBLICA_HUB');
+        const destListIfVal = formatVal(inputs.destListeningIf ? inputs.destListeningIf.value : '', 'PortF10 - WAN');
+        const wanLocPubVal = formatVal(inputs.wanLocalPublicIp ? inputs.wanLocalPublicIp.value : '', 'IP_PUBLICA_ORIGEN');
+        const wanLocGwVal = formatVal(inputs.wanLocalGw ? inputs.wanLocalGw.value : '', 'GW_WAN_ORIGEN');
+        const wanRemVal = formatVal(inputs.wanRemoteIp ? inputs.wanRemoteIp.value : '', 'IP_PUBLICA_DESTINO');
         const profileVal = inputs.ikeProfile ? inputs.ikeProfile.value : 'IKEv2';
         const locIdTypeVal = inputs.localIdType ? inputs.localIdType.value : 'IP address';
         const remIdTypeVal = inputs.remoteIdType ? inputs.remoteIdType.value : 'IP address';
@@ -220,78 +278,97 @@ document.addEventListener('DOMContentLoaded', () => {
         validateVtiPair(inputs.vtiIpLocal.value, inputs.vtiIpRemota.value);
 
         // Toggle scenario callouts
-        if (nattCallout) {
-            nattCallout.classList.toggle('hidden-block', scenario !== 'natt');
-        }
-        if (multiwanCallout) {
-            multiwanCallout.classList.toggle('hidden-block', scenario !== 'multiwan');
-        }
+        if (nattCallout) nattCallout.classList.toggle('hidden-block', scenario !== 'natt');
+        if (multiwanCallout) multiwanCallout.classList.toggle('hidden-block', scenario !== 'multiwan');
 
-        // 1. SOP Outputs
+        // Dynamic column labels
+        if (outputs.bannerOriginName) outputs.bannerOriginName.textContent = srcName;
+        if (outputs.bannerDestName) outputs.bannerDestName.textContent = dstName;
+        document.querySelectorAll('.lbl-origin').forEach(el => { el.textContent = srcName; });
+        document.querySelectorAll('.lbl-dest').forEach(el => { el.textContent = dstName; });
+
+        // Step 2: IP Hosts (Origin & Dest)
         outputs.objOrigen.textContent = `HOST_${srcName}`;
         outputs.ipOrigenVal.textContent = srcIp;
         outputs.objDestino.textContent = `HOST_${dstName}`;
         outputs.ipDestinoVal.textContent = dstIp;
+        outputs.hubObjOrigen.textContent = `HOST_${srcName}`;
+        outputs.hubIpOrigen.textContent = srcIp;
+        outputs.hubObjDestino.textContent = `HOST_${dstName}`;
+        outputs.hubIpDestino.textContent = dstIp;
 
-        outputs.vpnName.textContent = vpnName;
-        if (outputs.xfrmName) outputs.xfrmName.textContent = `xfrm_${vpnName}`;
-        if (outputs.xfrmVpnRef) outputs.xfrmVpnRef.textContent = `VPN / ${vpnName}`;
-        if (outputs.xfrmIpLoc) outputs.xfrmIpLoc.textContent = `${vtiLoc} / 255.255.255.252 (/30)`;
-        if (outputs.xfrmIpRem) outputs.xfrmIpRem.textContent = `${vtiRem} / 255.255.255.252 (/30)`;
+        // Step 3: IPsec (Origin & Dest)
+        outputs.vpnName.textContent = dstName;
+        outputs.gatewayType.textContent = gwTypeVal;
+        outputs.ikeProfile.textContent = gwTypeVal === 'Respond only'
+            ? `${profileVal} (restaurar si SFOS cambia a Head office)`
+            : profileVal;
+        outputs.listeningIf.textContent = listIfVal;
+        outputs.wanRemoteIp.textContent = wanRemVal;
+        outputs.localIdType.textContent = locIdTypeVal;
+        outputs.remoteIdType.textContent = remIdTypeVal;
+        outputs.localIdVal.textContent = localIdDisplay;
+        outputs.remoteIdVal.textContent = remoteIdDisplay;
+        outputs.pskKey.textContent = pskVal;
 
-        if (outputs.gatewayType) outputs.gatewayType.textContent = gwTypeVal;
-        if (outputs.listeningIf) outputs.listeningIf.textContent = listIfVal;
-        if (outputs.wanRemoteIp) outputs.wanRemoteIp.textContent = wanRemVal;
-        if (outputs.ikeProfile) outputs.ikeProfile.textContent = profileVal;
-        if (outputs.localIdType) outputs.localIdType.textContent = locIdTypeVal;
-        if (outputs.remoteIdType) outputs.remoteIdType.textContent = remIdTypeVal;
-        if (outputs.localIdVal) outputs.localIdVal.textContent = localIdDisplay;
-        if (outputs.remoteIdVal) outputs.remoteIdVal.textContent = remoteIdDisplay;
+        outputs.hubVpnName.textContent = srcName;
+        outputs.hubGatewayType.textContent = hubGwTypeVal;
+        outputs.hubProfile.textContent = hubGwTypeVal === 'Respond only'
+            ? `${profileVal} (restaurar si SFOS cambia a Head office)`
+            : profileVal;
+        outputs.destListeningIf.textContent = destListIfVal;
+        outputs.hubRemoteGw.textContent = hubRemoteGwDisplay;
+        outputs.hubLocalId.textContent = remoteIdDisplay;
+        outputs.hubRemoteId.textContent = localIdDisplay;
+        outputs.hubPskKey.textContent = pskVal;
 
-        if (outputs.hubGatewayType) outputs.hubGatewayType.textContent = hubGwTypeVal;
-        if (outputs.hubProfile) {
-            outputs.hubProfile.textContent = hubGwTypeVal === 'Respond only'
-                ? `${profileVal} (restaurar si SFOS cambia a Head office)`
-                : profileVal;
-        }
-        if (outputs.hubRemoteGw) outputs.hubRemoteGw.textContent = hubRemoteGwDisplay;
-        if (outputs.hubLocalId) outputs.hubLocalId.textContent = remoteIdDisplay;
-        if (outputs.hubRemoteId) outputs.hubRemoteId.textContent = localIdDisplay;
-        if (outputs.objOrigenCard) outputs.objOrigenCard.textContent = `HOST_${srcName} → HOST_${dstName}`;
+        // Step 4: XFRM (Origin & Dest)
+        outputs.xfrmName.textContent = `${dstName} (xfrm)`;
+        outputs.xfrmIpLoc.textContent = `${vtiLoc} / 255.255.255.252 (/30)`;
+        outputs.hubXfrmName.textContent = `${srcName} (xfrm)`;
+        outputs.xfrmIpRem.textContent = `${vtiRem} / 255.255.255.252 (/30)`;
 
-        if (outputs.gwObjName) outputs.gwObjName.textContent = `GW_${dstName}`;
-        if (outputs.gwInterface) outputs.gwInterface.textContent = `xfrm_${vpnName} - ${vtiLoc}`;
-        if (outputs.gwHealthCheck) outputs.gwHealthCheck.textContent = `ON → PING ${vtiRem} (Interval: 60s, Timeout: 10s, Retries: 3)`;
-        if (outputs.vtiRemota) outputs.vtiRemota.textContent = vtiRem;
-        if (outputs.pskKey) outputs.pskKey.textContent = pskVal;
+        // Step 5: Gateways (Origin & Dest)
+        outputs.gwObjName.textContent = `GW_${dstName}`;
+        outputs.gwInterface.textContent = `${dstName} - ${vtiLoc}`;
+        outputs.vtiRemota.textContent = vtiRem;
+        outputs.gwHealthCheck.textContent = `ON → PING ${vtiRem} (60s / 10s / 3)`;
 
+        outputs.hubGwObjName.textContent = `GW_${srcName}`;
+        outputs.hubGwInterface.textContent = `${srcName} - ${vtiRem}`;
+        outputs.hubVtiPeer.textContent = vtiLoc;
+        outputs.hubGwHealthCheck.textContent = `ON → PING ${vtiLoc} (60s / 10s / 3)`;
+
+        // Step 6: Routing (Origin & Dest)
         outputs.routeDest.textContent = dstIp.includes('/') ? dstIp : `${dstIp} / 255.255.255.255 (/32)`;
-        outputs.routeIf.textContent = `xfrm_${vpnName}`;
-        outputs.routeGw.textContent = vtiRem;
+        outputs.sdwanGw.textContent = `GW_${dstName} (${vtiRem})`;
+        outputs.hubRouteDest.textContent = srcIp.includes('/') ? srcIp : `${srcIp} / 255.255.255.255 (/32)`;
+        outputs.hubSdwanGw.textContent = `GW_${srcName} (${vtiLoc})`;
+        outputs.hubSlaProfile.textContent = `SLA_${srcName} (First available)`;
+        outputs.staticHubRoute.textContent = `${wanRemVal} / 255.255.255.255 (/32) → GW ${wanLocGwVal} (${listIfVal})`;
 
-        if (outputs.sdwanSrcDst) outputs.sdwanSrcDst.textContent = `${srcIp} → ${dstIp}`;
-        if (outputs.sdwanGw) outputs.sdwanGw.textContent = `GW_${dstName} (${vtiRem})`;
-        if (outputs.staticHubRoute) {
-            outputs.staticHubRoute.textContent = `${wanRemVal} / 255.255.255.255 (/32) → GW ${wanLocGwVal} (${listIfVal})`;
-        }
+        // Step 7: Firewall & Diagnostics (Origin & Dest)
+        outputs.ruleName.textContent = `LAN_TO_${dstName}`;
+        outputs.ruleSrc.textContent = `LAN (HOST_${srcName}) → VPN (HOST_${dstName})`;
+        outputs.ruleNameIn.textContent = `${dstName}_TO_LAN`;
+        outputs.diagPingVti.textContent = vtiRem;
+        outputs.diagHubFilter.textContent = `host ${wanRemVal}`;
 
-        outputs.ruleName.textContent = `RULE_${srcName}_TO_${dstName}`;
-        outputs.ruleSrc.textContent = `LAN (HOST_${srcName}) -> VPN (HOST_${dstName})`;
-        if (outputs.ruleNameIn) outputs.ruleNameIn.textContent = `RULE_${dstName}_TO_${srcName}`;
-        if (outputs.ruleDstIn) outputs.ruleDstIn.textContent = `VPN (HOST_${dstName}) -> LAN (HOST_${srcName})`;
+        outputs.hubRuleIn.textContent = `${srcName}_TO_DC`;
+        outputs.hubRuleInFlow.textContent = `VPN (HOST_${srcName}) → LAN/DC (HOST_${dstName})`;
+        outputs.hubRuleOut.textContent = `DC_TO_${srcName}`;
+        outputs.hubDiagPingVti.textContent = vtiLoc;
+        outputs.hubDiagFilter.textContent = `host ${wanLocPubVal}`;
 
-        if (outputs.diagHubFilter) outputs.diagHubFilter.textContent = `host ${wanRemVal}`;
-        if (outputs.diagFilter) outputs.diagFilter.textContent = `host ${dstIp.split('/')[0]}`;
-        if (outputs.diagPingVti) outputs.diagPingVti.textContent = `${vtiRem} (esperado: 0% packet loss)`;
-
-        // Troubleshooting tab dynamic BPF filters
-        if (outputs.troubleshootHubBpf) outputs.troubleshootHubBpf.textContent = `host ${wanRemVal}`;
-        if (outputs.troubleshootVtiBpf) outputs.troubleshootVtiBpf.textContent = `host ${vtiRem}`;
-        if (outputs.troubleshootDstBpf) outputs.troubleshootDstBpf.textContent = `host ${dstIp.split('/')[0]}`;
-
-        // 2. REG File Output
-        outputs.regFilename.textContent = `REG_${dstName}.reg`;
+        // Troubleshooting Tab dynamic BPF filters
         const cleanDstHost = dstIp.split('/')[0];
+        outputs.troubleshootHubBpf.textContent = `host ${wanRemVal}`;
+        outputs.troubleshootOriginBpf.textContent = `host ${wanLocPubVal}`;
+        outputs.troubleshootVtiBpf.textContent = `host ${vtiRem}`;
+        outputs.troubleshootDstBpf.textContent = `host ${cleanDstHost}`;
+
+        // Registry File Output
+        outputs.regFilename.textContent = `REG_${dstName}.reg`;
         const regContent = `Windows Registry Editor Version 5.00
 
 [HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\ASD S.A.\\Iris Documental ASD5\\Datos]
@@ -304,14 +381,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         outputs.regCodeDisplay.textContent = regContent;
 
-        // 3. Simulator CMD Text
+        // Simulator CMD Text
         outputs.simCmdText.textContent = `tracert ${cleanDstHost}`;
     }
 
     // Attach Event Listeners to Inputs
     ['input', 'keyup', 'change', 'paste'].forEach(evtType => {
         Object.values(inputs).forEach(input => {
-            if (input && input !== inputs.wanScenario) {
+            if (input && input !== inputs.wanScenario && input !== inputs.hubGatewayTypeMirror) {
                 input.addEventListener(evtType, updateOutputs);
             }
         });
@@ -327,10 +404,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (loc) {
             const mod = loc[3] % 4;
             if (mod === 1) {
-                // 1st usable (.1, .5, .29, .33, .181) -> peer is +1
                 inputs.vtiIpRemota.value = `${loc[0]}.${loc[1]}.${loc[2]}.${loc[3] + 1}`;
             } else if (mod === 2) {
-                // 2nd usable (.2, .6, .30, .34, .182) -> peer is -1
                 inputs.vtiIpRemota.value = `${loc[0]}.${loc[1]}.${loc[2]}.${loc[3] - 1}`;
             }
             updateOutputs();
@@ -373,14 +448,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return result;
     }
 
-    // Auto-generate valid SNR /30 VTI IPs (Hub = odd 4k+1, Sede = even 4k+2)
+    // Auto-generate valid SNR /30 VTI IPs (Origen = even 4k+2, Destino/Hub = odd 4k+1)
     btnGenVti.addEventListener('click', () => {
-        const thirdOctet = 200 + Math.floor(Math.random() * 54); // 200..253
-        const block = Math.floor(Math.random() * 62) * 4; // 0..244 step 4
-        inputs.vtiIpLocal.value = `10.255.${thirdOctet}.${block + 2}`;   // Sede (par)
-        inputs.vtiIpRemota.value = `10.255.${thirdOctet}.${block + 1}`;  // Hub (impar)
+        const thirdOctet = 200 + Math.floor(Math.random() * 54);
+        const block = Math.floor(Math.random() * 62) * 4;
+        inputs.vtiIpLocal.value = `10.255.${thirdOctet}.${block + 2}`;
+        inputs.vtiIpRemota.value = `10.255.${thirdOctet}.${block + 1}`;
         updateOutputs();
-        showToast('IPs /30 válidas generadas (Sede par / Hub impar)');
+        showToast('IPs /30 válidas generadas (Origen par / Destino impar)');
     });
 
     // Auto-generate secure IKEv2 PSK Key
@@ -392,7 +467,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Preset Hub SNR (CRA26 / NEBULA with NAT-T)
+    // Preset Hub SNR (NAT-T UDP 4500)
     if (btnPresetSnr) {
         btnPresetSnr.addEventListener('click', () => {
             inputs.wanScenario.value = 'natt';
@@ -403,6 +478,7 @@ document.addEventListener('DOMContentLoaded', () => {
             inputs.vtiIpLocal.value = '10.255.253.182';
             inputs.vtiIpRemota.value = '10.255.253.181';
             inputs.listeningIf.value = 'Port2 - 10.10.0.12';
+            inputs.destListeningIf.value = 'PortF10.243 - 149.78.164.133';
             inputs.wanLocalPublicIp.value = '190.61.57.12';
             inputs.wanLocalGw.value = '10.10.0.1';
             inputs.wanRemoteIp.value = '149.78.164.133';
@@ -410,7 +486,7 @@ document.addEventListener('DOMContentLoaded', () => {
             inputs.dbName.value = 'BD_PRINCIPAL';
             inputs.dbPort.value = '5432';
             handleScenarioChange();
-            showToast('Preset Hub SNR (NAT-T UDP 4500) cargado');
+            showToast('Preset SNR (NAT-T UDP 4500) cargado');
         });
     }
 
@@ -419,12 +495,13 @@ document.addEventListener('DOMContentLoaded', () => {
         inputs.wanScenario.value = 'direct';
         inputs.sedeOrigenNombre.value = 'BOGOTA_CENTRO';
         inputs.sedeOrigenIp.value = '10.2.0.223';
-        inputs.sedeDestinoNombre.value = 'BOGOTA_NORTE';
+        inputs.sedeDestinoNombre.value = 'CRA26';
         inputs.sedeDestinoIp.value = '10.4.0.13';
         inputs.vtiIpLocal.value = '10.255.200.34';
         inputs.vtiIpRemota.value = '10.255.200.33';
         inputs.gatewayType.value = 'Initiate the connection';
         inputs.listeningIf.value = 'Port2 - WAN';
+        inputs.destListeningIf.value = 'PortF10 - 149.78.164.5';
         inputs.wanLocalPublicIp.value = '190.61.57.12';
         inputs.wanLocalGw.value = '190.61.57.1';
         inputs.wanRemoteIp.value = '149.78.164.5';
@@ -490,11 +567,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Run Tracert Simulator Animation
     btnRunSim.addEventListener('click', () => {
-        const srcIp = (inputs.sedeOrigenIp.value.trim() || '10.2.0.223').split('/')[0];
-        const dstIp = (inputs.sedeDestinoIp.value.trim() || '10.4.0.13').split('/')[0];
-        const vtiRem = inputs.vtiIpRemota.value.trim() || '10.255.200.33';
-        const srcName = inputs.sedeOrigenNombre.value.trim() || 'Bogota_Centro';
-        const dstName = inputs.sedeDestinoNombre.value.trim() || 'Bogota_Norte';
+        const srcIp = (inputs.sedeOrigenIp.value.trim() || '10.10.107.1').split('/')[0];
+        const dstIp = (inputs.sedeDestinoIp.value.trim() || '10.33.100.19').split('/')[0];
+        const vtiRem = inputs.vtiIpRemota.value.trim() || '10.255.253.181';
+        const srcName = inputs.sedeOrigenNombre.value.trim() || 'SNR_GIRARDOT';
+        const dstName = inputs.sedeDestinoNombre.value.trim() || 'NEBULA';
         const dbPort = inputs.dbPort.value.trim() || '5432';
 
         btnRunSim.disabled = true;
@@ -504,7 +581,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <p class="term-line">Traza a ${dstIp} sobre caminos de 30 saltos como máximo.</p><br>`;
 
         const hops = [
-            { num: 1, time: '<1 ms', ip: `${srcIp.split('.').slice(0, 3).join('.') || '10.2.0'}.1 (Gateway Sophos ${srcName})` },
+            { num: 1, time: '<1 ms', ip: `${srcIp.split('.').slice(0, 3).join('.') || '10.10.107'}.1 (Gateway Sophos ${srcName})` },
             { num: 2, time: '14 ms', ip: `${vtiRem} (Interfaz Túnel /30 XFRM -> ${dstName})` },
             { num: 3, time: '15 ms', ip: `${dstIp} (Servidor Destino / BD Iris Documental)` }
         ];
@@ -532,5 +609,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Initial update
+    updateProgress();
     updateOutputs();
 });
