@@ -76,6 +76,12 @@ document.addEventListener('DOMContentLoaded', () => {
         hubSdwanGw: document.getElementById('outHubSdwanGw'),
         hubSlaProfile: document.getElementById('outHubSlaProfile'),
         staticHubRoute: document.getElementById('outStaticHubRoute'),
+        starlinkWanIf: document.getElementById('outStarlinkWanIf'),
+        starlinkStaticRoute: document.getElementById('outStarlinkStaticRoute'),
+        starlinkLookupIp: document.getElementById('outStarlinkLookupIp'),
+        starlinkLookupGw: document.getElementById('outStarlinkLookupGw'),
+        starlinkPingVti: document.getElementById('outStarlinkPingVti'),
+        starlinkGwName: document.getElementById('outStarlinkGwName'),
         // Step 7: Firewall & Diagnostics
         ruleName: document.getElementById('outRuleName'),
         ruleSrc: document.getElementById('outRuleSrc'),
@@ -103,12 +109,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const scenarioHint = document.getElementById('scenarioHint');
     const nattCallout = document.getElementById('nattCallout');
     const multiwanCallout = document.getElementById('multiwanCallout');
+    const starlinkStep3Callout = document.getElementById('starlinkStep3Callout');
+    const starlinkBgpCallout = document.getElementById('starlinkBgpCallout');
     const progressLabel = document.getElementById('progressLabel');
     const progressFill = document.getElementById('progressFill');
     const btnResetProgress = document.getElementById('btnResetProgress');
     const stepCheckboxes = document.querySelectorAll('.step-checkbox');
 
     // Buttons & Elements
+    const btnPresetStarlink = document.getElementById('btnPresetStarlink');
     const btnPresetSnr = document.getElementById('btnPresetSnr');
     const btnPresetBogota = document.getElementById('btnPresetBogota');
     const btnReset = document.getElementById('btnReset');
@@ -235,6 +244,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 scenarioHint.className = 'validation-banner warning show';
                 scenarioHint.textContent = 'Modo Multi-WAN (Starlink/MPLS): Se genera ruta estática /32 hacia Destino/Hub por la WAN del túnel + Incoming LAN/LAG para SolarWinds.';
             }
+        } else if (scenario === 'starlink_dual') {
+            if (inputs.gatewayType) inputs.gatewayType.value = 'Initiate the connection';
+            if (inputs.localIdType) inputs.localIdType.value = 'None';
+            if (inputs.remoteIdType) inputs.remoteIdType.value = 'None';
+            if (inputs.ikeProfile) inputs.ikeProfile.value = 'IKEv2';
+            if (scenarioHint) {
+                scenarioHint.className = 'validation-banner warning show';
+                scenarioHint.textContent = 'Modo Starlink (BGP) + Otro ISP: Túneles IPsec sobre el otro servicio de Internet (IP pública) + rutas estáticas /32 obligatorias por cada Hub + reinicio de SA para evitar fuga de ESP por Starlink.';
+            }
         } else {
             if (scenarioHint) {
                 scenarioHint.className = 'validation-banner ok show';
@@ -280,6 +298,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Toggle scenario callouts
         if (nattCallout) nattCallout.classList.toggle('hidden-block', scenario !== 'natt');
         if (multiwanCallout) multiwanCallout.classList.toggle('hidden-block', scenario !== 'multiwan');
+        if (starlinkStep3Callout) starlinkStep3Callout.classList.toggle('hidden-block', scenario !== 'starlink_dual');
+        if (starlinkBgpCallout) starlinkBgpCallout.classList.toggle('hidden-block', scenario !== 'starlink_dual');
 
         // Dynamic column labels
         if (outputs.bannerOriginName) outputs.bannerOriginName.textContent = srcName;
@@ -346,6 +366,12 @@ document.addEventListener('DOMContentLoaded', () => {
         outputs.hubSdwanGw.textContent = `GW_${srcName} (${vtiLoc})`;
         outputs.hubSlaProfile.textContent = `SLA_${srcName} (First available)`;
         outputs.staticHubRoute.textContent = `${wanRemVal} / 255.255.255.255 (/32) → GW ${wanLocGwVal} (${listIfVal})`;
+        if (outputs.starlinkWanIf) outputs.starlinkWanIf.textContent = listIfVal;
+        if (outputs.starlinkStaticRoute) outputs.starlinkStaticRoute.textContent = `${wanRemVal} / 255.255.255.255 (/32) → GW ${wanLocGwVal} (${listIfVal}) · AD 1 · Metric 0`;
+        if (outputs.starlinkLookupIp) outputs.starlinkLookupIp.textContent = wanRemVal;
+        if (outputs.starlinkLookupGw) outputs.starlinkLookupGw.textContent = `${wanLocGwVal} (${listIfVal})`;
+        if (outputs.starlinkPingVti) outputs.starlinkPingVti.textContent = vtiRem;
+        if (outputs.starlinkGwName) outputs.starlinkGwName.textContent = `GW_${dstName}`;
 
         // Step 7: Firewall & Diagnostics (Origin & Dest)
         outputs.ruleName.textContent = `LAN_TO_${dstName}`;
@@ -464,6 +490,29 @@ document.addEventListener('DOMContentLoaded', () => {
             inputs.pskKey.value = generateSecurePSK(32);
             updateOutputs();
             showToast('Clave IKEv2 PSK segura generada');
+        });
+    }
+
+    // Preset Starlink (BGP) + Otro ISP (Caso Puerto Carreño)
+    if (btnPresetStarlink) {
+        btnPresetStarlink.addEventListener('click', () => {
+            inputs.wanScenario.value = 'starlink_dual';
+            inputs.sedeOrigenNombre.value = 'SNR_PUERTO_CARRENO';
+            inputs.sedeOrigenIp.value = '10.10.204.0/24';
+            inputs.sedeDestinoNombre.value = 'CRA26';
+            inputs.sedeDestinoIp.value = '10.33.100.19';
+            inputs.vtiIpLocal.value = '10.255.248.198';
+            inputs.vtiIpRemota.value = '10.255.248.197';
+            inputs.listeningIf.value = 'Port2 - 201.219.121.230';
+            inputs.destListeningIf.value = 'PortF10 - 149.78.164.5';
+            inputs.wanLocalPublicIp.value = '201.219.121.230';
+            inputs.wanLocalGw.value = '201.219.121.229';
+            inputs.wanRemoteIp.value = '149.78.164.5';
+            inputs.ikeProfile.value = 'IKEv2';
+            inputs.dbName.value = 'BD_PRINCIPAL';
+            inputs.dbPort.value = '5432';
+            handleScenarioChange();
+            showToast('Preset Starlink (BGP) + Otro ISP cargado');
         });
     }
 

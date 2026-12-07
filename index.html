@@ -28,7 +28,10 @@
                 </div>
             </div>
             <div class="header-actions">
-                <button id="btnPresetSnr" class="btn btn-primary" type="button">
+                <button id="btnPresetStarlink" class="btn btn-primary" type="button">
+                    🛰️ Preset Starlink + Otro ISP (BGP)
+                </button>
+                <button id="btnPresetSnr" class="btn btn-secondary" type="button">
                     ⚡ Preset SNR (NAT-T)
                 </button>
                 <button id="btnPresetBogota" class="btn btn-secondary" type="button">
@@ -69,6 +72,7 @@
                                     <option value="direct" selected>WAN Directa (IP Pública sin NAT)</option>
                                     <option value="natt">Detrás de NAT / ISP bloquea ESP 50 (UDP 4500)</option>
                                     <option value="multiwan">Multi-WAN / Balanceo (Starlink / MPLS)</option>
+                                    <option value="starlink_dual">🛰️ Starlink (BGP) + Otro Servicio de Internet (VPN por ISP Principal)</option>
                                 </select>
                             </div>
                             <div class="input-field">
@@ -450,6 +454,9 @@
                                 <div id="nattCallout" class="alert-callout info hidden-block">
                                     <strong>Modo NAT-T (UDP 4500) activo:</strong> Al iniciar desde la IP privada en <strong>Origen</strong> con <code>Remote Gateway = *</code> en <strong>Destino</strong>, IKEv2 detecta el NAT automáticamente y encapsula todo por <strong>UDP 4500</strong>, evitando bloqueos de ESP (Protocolo 50).
                                 </div>
+                                <div id="starlinkStep3Callout" class="alert-callout info hidden-block">
+                                    <strong>🛰️ Arquitectura Starlink + Otro Servicio de Internet:</strong> Configura el <strong>Listening Interface</strong> del túnel IPsec sobre el <strong>otro servicio de Internet con IP pública fija</strong> (ej. <code id="outStarlinkWanIf">Port2 - 201.219.121.230</code>, Zona <code>WAN</code>) y <strong>NO</strong> sobre la interfaz de Starlink (ej. <code>WAN_STALINK</code> / VLAN en Zona <code>MPLS</code>). Si tienes 2 Hubs (ej. <code>CRA26</code> y <code>NEBULA</code>), ambos túneles deben escuchar por esa misma interfaz WAN del otro ISP.
+                                </div>
                                 <div class="alert-callout danger">
                                     <strong>Regla anti-caída SFOS:</strong> Nunca configures ambos lados en <code>Initiate the connection</code> (genera SAs duplicadas). Al poner un lado en <code>Respond only</code>, SFOS cambia el perfil a <code>Head office (IKEv2)</code>: <strong>devuélvelo a <code>IKEv2</code> antes de guardar</strong>.
                                 </div>
@@ -603,6 +610,20 @@
                                     <code id="outStaticHubRoute">149.78.164.133 / 255.255.255.255 (/32) → GW 10.10.0.1 (Port2 - 10.10.0.12)</code>
                                     <button class="copy-btn" data-copy-target="outStaticHubRoute" type="button" style="margin-left: 0.5rem;">Copiar</button>
                                 </div>
+                                <div id="starlinkBgpCallout" class="alert-callout info hidden-block">
+                                    <strong>🛰️ Solución Paso a Paso — Starlink (BGP <code>0.0.0.0/0</code>) + Otro Servicio de Internet (Solo en Origen):</strong>
+                                    <p style="margin: 0.45rem 0;">Cuando Starlink recibe una ruta por defecto <code>0.0.0.0/0</code> por <strong>BGP-IPv4</strong> (ej. <code>Port6.651</code> → <code>10.20.20.2</code>), el tráfico ESP entrante llega por tu otro ISP (<code>Port2</code>), pero el ESP de salida se desvía por Starlink (enrutamiento asimétrico → túnel en VERDE pero Gateway <code>/30</code> en ROJO con 100% pérdida). Aplica estos 4 pasos exactos:</p>
+                                    <ol style="margin: 0.4rem 0 0.2rem 1.25rem; line-height: 1.55;">
+                                        <li><strong>Agregar Ruta Estática <code>/32</code> por cada Peer/Hub</strong> (<em>Configure &gt; Routing &gt; Static routes</em>, sin tocar BGP):<br>
+                                            <code id="outStarlinkStaticRoute">149.78.164.5 / 255.255.255.255 (/32) → GW 201.219.121.229 (Port2 - 201.219.121.230) · AD 1 · Metric 0</code>
+                                            <button class="copy-btn" data-copy-target="outStarlinkStaticRoute" type="button" style="margin-left: 0.5rem;">Copiar</button>
+                                            <br><small>Si también conectas un segundo Hub (ej. <code>CRA26</code> <code>149.78.164.5</code> y <code>NEBULA</code> <code>149.78.164.133</code>), crea una ruta <code>/32</code> idéntica para cada IP pública remota.</small>
+                                        </li>
+                                        <li><strong>Validar en Route Lookup</strong> (<em>Monitor &amp; analyze &gt; Diagnostics &gt; Tools &gt; Route lookup</em>): busca <code id="outStarlinkLookupIp">149.78.164.5</code> y confirma que salga por <code id="outStarlinkLookupGw">201.219.121.229</code> (tu otro ISP) y <strong>NO</strong> por <code>WAN_STALINK</code>.</li>
+                                        <li><strong>Reiniciar SA IPsec para limpiar caché/conntrack vieja</strong> (<em>Configure &gt; Site-to-site VPN &gt; IPsec</em>): si el túnel ya estaba levantado antes de agregar la ruta <code>/32</code>, haz clic en el ícono de <strong>Connection</strong> → <strong>Disconnect (OK)</strong> para que renegocie limpio por el otro ISP.</li>
+                                        <li><strong>Confirmar recuperación:</strong> ejecuta <em>Diagnostics &gt; Tools &gt; Ping</em> a <code id="outStarlinkPingVti">10.255.248.197</code> (<code>0%</code> pérdida) y verifica que <code id="outStarlinkGwName">GW_CRA26</code> pase a <strong>VERDE</strong> en <em>Routing &gt; Gateways</em>.</li>
+                                    </ol>
+                                </div>
                             </div>
                         </div>
 
@@ -736,7 +757,7 @@
                         <div class="sop-step">
                             <div class="step-num">🛠️</div>
                             <div class="step-body">
-                                <h3>Matriz de Fallas Reales (Girardot, Leticia, Santo Domingo)</h3>
+                                <h3>Matriz de Fallas Reales (Girardot, Leticia, Santo Domingo, Puerto Carreño)</h3>
                                 <div class="trouble-grid">
                                     <div class="trouble-card">
                                         <h4>1. IP XFRM /30 Duplicada</h4>
@@ -757,6 +778,11 @@
                                         <h4>4. SAs Cruzadas + Sin DHCP</h4>
                                         <p><strong>Síntoma:</strong> Mezcla ESP/UDP 4500, Gateways en ROJO con <code>Interface: None</code>, y DHCP Relay sin respuesta.</p>
                                         <p><strong>Solución:</strong> Asignar interfaz XFRM a la Gateway, dejar un lado en <code>Respond only</code> (restaurar <code>IKEv2</code>) y desconectar SAs viejas.</p>
+                                    </div>
+                                    <div class="trouble-card">
+                                        <h4>5. Starlink con BGP 0.0.0.0/0 + Otro ISP (Puerto Carreño)</h4>
+                                        <p><strong>Síntoma:</strong> IPsec <code>CRA26</code> y <code>NEBULA</code> en VERDE sobre <code>Port2</code> (<code>INTERNET</code>), pero <code>GW_CRA26</code>/<code>GW_NEBULA</code> en ROJO (100% pérdida). En <em>Packet capture</em>, ESP entra por <code>Port2</code> pero sale por <code>Port6.651</code> (<code>WAN_STALINK</code>) debido a <code>0.0.0.0/0</code> aprendida por BGP.</p>
+                                        <p><strong>Solución:</strong> Usar el escenario <strong>Starlink (BGP) + Otro ISP</strong>: crear rutas estáticas <code>/32</code> hacia cada peer (<code>149.78.164.5/32</code>, <code>149.78.164.133/32</code>) vía gateway de <code>INTERNET</code>, validar en <em>Route lookup</em> y hacer <strong>Disconnect</strong> a la SA en <em>Site-to-site VPN &gt; IPsec</em> para limpiar caché.</p>
                                     </div>
                                 </div>
                             </div>
